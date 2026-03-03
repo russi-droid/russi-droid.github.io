@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Carrera Circulatoria</title>
+<style>
+body{
+    margin:0;
+    background:#0b0f1a;
+    color:white;
+    font-family:Arial;
+    text-align:center;
+}
+
+h1{
+    margin:10px;
+}
+
+canvas{
+    background:#1a1f2e;
+    border:4px solid white;
+    display:block;
+    margin:0 auto;
+}
+
+.panel{
+    margin:10px;
+    font-size:14px;
+}
+</style>
+</head>
+<body>
+
+<h1>🩸 Carrera del Sistema Circulatorio 🩸</h1>
+
+<div class="panel">
+Jugador 1 (WASD + Shift Turbo) 🔴 |
+Jugador 2 (Flechas + Enter Turbo) 🔵
+</div>
+
+<canvas id="game" width="900" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let keys = {};
+
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+class Player{
+    constructor(x,y,color,controls){
+        this.x = x;
+        this.y = y;
+        this.radius = 15;
+        this.color = color;
+        this.speed = 2.5;
+        this.energy = 100;
+        this.laps = 0;
+        this.controls = controls;
+        this.turbo = 0;
+    }
+
+    move(){
+        let currentSpeed = this.speed;
+
+        if(keys[this.controls.turbo] && this.energy > 0){
+            currentSpeed = 5;
+            this.energy -= 0.5;
+        }
+
+        if(keys[this.controls.up]) this.y -= currentSpeed;
+        if(keys[this.controls.down]) this.y += currentSpeed;
+        if(keys[this.controls.left]) this.x -= currentSpeed;
+        if(keys[this.controls.right]) this.x += currentSpeed;
+
+        this.x = Math.max(this.radius, Math.min(canvas.width-this.radius, this.x));
+        this.y = Math.max(this.radius, Math.min(canvas.height-this.radius, this.y));
+    }
+
+    draw(){
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+    }
+}
+
+const player1 = new Player(100,300,"red",{
+    up:"w",down:"s",left:"a",right:"d",turbo:"Shift"
+});
+
+const player2 = new Player(800,300,"cyan",{
+    up:"ArrowUp",down:"ArrowDown",
+    left:"ArrowLeft",right:"ArrowRight",
+    turbo:"Enter"
+});
+
+let obstacles = [];
+
+for(let i=0;i<8;i++){
+    obstacles.push({
+        x:Math.random()*800+50,
+        y:Math.random()*500+50,
+        r:20
+    });
+}
+
+function drawTrack(){
+    ctx.strokeStyle="white";
+    ctx.lineWidth=4;
+    ctx.strokeRect(50,50,800,500);
+
+    ctx.fillStyle="purple";
+    ctx.fillRect(400,50,100,50);
+    ctx.fillStyle="white";
+    ctx.fillText("PULMONES",410,80);
+
+    ctx.fillStyle="darkred";
+    ctx.fillRect(400,520,100,50);
+    ctx.fillStyle="white";
+    ctx.fillText("CORAZÓN",410,550);
+}
+
+function drawObstacles(){
+    ctx.fillStyle="yellow";
+    obstacles.forEach(o=>{
+        ctx.beginPath();
+        ctx.arc(o.x,o.y,o.r,0,Math.PI*2);
+        ctx.fill();
+    });
+}
+
+function checkCollision(player){
+    obstacles.forEach(o=>{
+        let dx = player.x-o.x;
+        let dy = player.y-o.y;
+        let dist = Math.sqrt(dx*dx+dy*dy);
+        if(dist < player.radius + o.r){
+            player.energy -= 1;
+        }
+    });
+}
+
+function checkZones(player){
+    // Zona pulmones
+    if(player.x>400 && player.x<500 && player.y>50 && player.y<100){
+        player.energy = Math.min(100, player.energy+1);
+    }
+
+    // Zona corazón (meta)
+    if(player.x>400 && player.x<500 && player.y>520){
+        if(player.energy > 20){
+            player.laps++;
+            player.energy -= 20;
+        }
+    }
+}
+
+function drawUI(){
+    ctx.fillStyle="white";
+    ctx.fillText("Jugador 1 Energía: "+Math.floor(player1.energy),20,20);
+    ctx.fillText("Vueltas: "+player1.laps,20,40);
+
+    ctx.fillText("Jugador 2 Energía: "+Math.floor(player2.energy),650,20);
+    ctx.fillText("Vueltas: "+player2.laps,650,40);
+}
+
+function checkWin(){
+    if(player1.laps >=3){
+        alert("🏆 Jugador 1 gana la carrera circulatoria!");
+        location.reload();
+    }
+    if(player2.laps >=3){
+        alert("🏆 Jugador 2 gana la carrera circulatoria!");
+        location.reload();
+    }
+}
+
+function game(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    drawTrack();
+    drawObstacles();
+
+    player1.move();
+    player2.move();
+
+    checkCollision(player1);
+    checkCollision(player2);
+
+    checkZones(player1);
+    checkZones(player2);
+
+    player1.draw();
+    player2.draw();
+
+    drawUI();
+    checkWin();
+
+    requestAnimationFrame(game);
+}
+
+game();
+</script>
+
+</body>
+</html>
